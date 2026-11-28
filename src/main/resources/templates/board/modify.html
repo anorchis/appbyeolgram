@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:replace="~{/layout/basic :: setContent(~{this::content} )}">
+
+    <th:block th:fragment="content">
+
+        <form class="form-card" id="modifyForm" th:action="@{/board/modify}" method="post">
+            <h1>피드 수정하기</h1>
+            <p class="hint">[[${dto.bno}]]번 게시물 · 올린 캐릭터: <b th:text="${dto.writerName}">이름</b> (캐릭터는 바꿀 수 없어요)</p>
+
+            <input type="hidden" name="bno" th:value="${dto.bno}">
+
+            <div class="field">
+                <span class="label">피드 사진</span>
+                <div class="pick pick-photo">
+                    <th:block th:each="img, st : ${feedImages}">
+                        <input type="radio" name="imageName" th:id="'img' + ${st.index}" th:value="${img}"
+                               th:checked="${img == dto.imageName}" required>
+                        <label th:for="'img' + ${st.index}">
+                            <img th:src="@{'/img/feed/' + ${img}}" th:alt="${img}">
+                        </label>
+                    </th:block>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="title">서비스 이름</label>
+                <input type="text" id="title" name="title" th:value="${dto.title}" required maxlength="50">
+            </div>
+
+            <div class="field">
+                <label for="school">기획한 학교</label>
+                <select id="school" name="school">
+                    <option th:each="s : ${schools}" th:value="${s}" th:text="${s}" th:selected="${s == dto.school}">학교</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="content">소개글</label>
+                <textarea id="content" name="content" maxlength="1000">[[${dto.content}]]</textarea>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn btn-navy" onclick="return confirm('수정하시겠습니까?')">수정 저장</button>
+                <a class="btn" th:href="@{/board/read(bno=${dto.bno})}">취소</a>
+                <button type="submit" class="btn btn-danger" form="removeForm"
+                        onclick="return confirm('정말 삭제할까요? 삭제하면 되돌릴 수 없어요.')">삭제</button>
+            </div>
+        </form>
+
+        <!-- 삭제는 별도 form으로 POST /board/remove -->
+        <form id="removeForm" th:action="@{/board/remove}" method="post">
+            <input type="hidden" name="bno" th:value="${dto.bno}">
+        </form>
+
+    </th:block>
+
+</th:block>
+</html>

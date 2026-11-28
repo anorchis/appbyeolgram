@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!-- fragment(파라미터 content) 영역 선언 : 각 페이지의 본문이 ${content} 자리에 들어감 -->
+<th:block th:fragment="setContent(content)">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>앱별그램 - 우리 학교 창업 서비스 피드</title>
+    <link th:href="@{/css/appbyeol.css}" rel="stylesheet">
+</head>
+
+<body>
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/board/list}">앱별그램<span class="brand-star">✦</span></a>
+        <span class="brand-sub">우리 학교 창업 서비스 피드</span>
+        <nav class="topnav">
+            <a th:href="@{/board/list}">피드</a>
+            <a class="btn btn-accent" th:href="@{/board/register}">+ 새 피드</a>
+        </nav>
+    </div>
+</header>
+
+<main class="page">
+    <!-- 등록/수정/삭제 후 안내 메시지 -->
+    <div class="toast" th:if="${msg != null}" th:text="${msg}"></div>
+
+    <!--본문 내용이 바뀌는 곳-->
+    <th:block th:replace="${content}"></th:block>
+</main>
+
+<footer class="footer">
+    Spring Boot + JPA + Thymeleaf + MariaDB · 서비스 기획: 영남공고·유성여고·부산컴고 학생 창업 프로젝트 · 캐릭터와 피드 사진은 미리 만들어 둔 AI 이미지입니다(실제 촬영 사진 아님).
+</footer>
+
+</body>
+</th:block>
+</html>

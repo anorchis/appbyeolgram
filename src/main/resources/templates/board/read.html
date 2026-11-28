@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:replace="~{/layout/basic :: setContent(~{this::content} )}">
+
+    <th:block th:fragment="content">
+
+        <article class="post">
+            <div class="post-photo">
+                <img th:src="@{'/img/feed/' + ${dto.imageName ?: 'noimage.jpg'}}" th:alt="${dto.title}">
+            </div>
+
+            <div class="post-body">
+                <div class="post-head">
+                    <img th:src="@{'/img/character/' + ${dto.writerProfile ?: 'default.jpg'}}" th:alt="${dto.writerName}">
+                    <a class="who" th:href="@{/board/list(writer=${dto.writerEmail})}">
+                        [[${dto.writerName}]]
+                        <small th:text="${dto.writerEmail}">email</small>
+                    </a>
+                </div>
+
+                <div>
+                    <span class="badge" th:if="${dto.school != null}" th:text="${dto.school} + ' 기획'">학교</span>
+                    <h1 class="post-title" th:text="${dto.title}">서비스 이름</h1>
+                </div>
+
+                <p class="post-content" th:text="${dto.content}">내용</p>
+
+                <div class="post-meta">
+                    [[${dto.bno}]]번 게시물 ·
+                    올린 날 [[${#temporals.format(dto.regDate, 'yyyy/MM/dd HH:mm')}]] ·
+                    수정한 날 [[${#temporals.format(dto.modDate, 'yyyy/MM/dd HH:mm')}]]
+                </div>
+
+                <div class="actions">
+                    <a class="btn btn-navy" th:href="@{/board/modify(bno=${dto.bno})}">수정 / 삭제</a>
+                    <a class="btn" th:href="@{/board/list}">목록</a>
+                </div>
+            </div>
+        </article>
+
+    </th:block>
+
+</th:block>
+</html>

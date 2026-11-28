@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:replace="~{/layout/basic :: setContent(~{this::content} )}">
+
+    <th:block th:fragment="content">
+
+        <form class="form-card" th:action="@{/board/register}" th:method="post">
+            <h1>새 피드 올리기</h1>
+            <p class="hint">캐릭터와 사진을 고르고 서비스 소개글을 써 주세요. 사진은 미리 준비한 이미지 중에서 골라요.</p>
+
+            <div class="field">
+                <span class="label">1. 누가 올릴까요? (캐릭터)</span>
+                <div class="pick pick-char">
+                    <th:block th:each="c, st : ${characters}">
+                        <input type="radio" name="writerEmail" th:id="'char' + ${st.index}" th:value="${c.email}"
+                               th:checked="${st.first}" required>
+                        <label th:for="'char' + ${st.index}">
+                            <img th:src="@{'/img/character/' + ${c.profileImage}}" th:alt="${c.name}">
+                            [[${c.name}]]
+                        </label>
+                    </th:block>
+                </div>
+            </div>
+
+            <div class="field">
+                <span class="label">2. 피드 사진</span>
+                <div class="pick pick-photo">
+                    <th:block th:each="img, st : ${feedImages}">
+                        <input type="radio" name="imageName" th:id="'img' + ${st.index}" th:value="${img}"
+                               th:checked="${st.first}" required>
+                        <label th:for="'img' + ${st.index}">
+                            <img th:src="@{'/img/feed/' + ${img}}" th:alt="${img}">
+                        </label>
+                    </th:block>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="title">3. 서비스 이름</label>
+                <input type="text" id="title" name="title" placeholder="예: 급식GO" required maxlength="50">
+            </div>
+
+            <div class="field">
+                <label for="school">4. 기획한 학교</label>
+                <select id="school" name="school">
+                    <option th:each="s : ${schools}" th:value="${s}" th:text="${s}">학교</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="content">5. 소개글</label>
+                <textarea id="content" name="content" maxlength="1000" placeholder="어떤 불편을 해결하는 서비스인가요? #해시태그도 써 보세요"></textarea>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn btn-accent">피드 올리기</button>
+                <a class="btn" th:href="@{/board/list}">취소</a>
+            </div>
+        </form>
+
+    </th:block>
+
+</th:block>
+</html>

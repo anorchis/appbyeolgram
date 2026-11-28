@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:replace="~{/layout/basic :: setContent(~{this::content} )}">
+
+    <th:block th:fragment="content">
+
+        <!-- 캐릭터 줄 : 누르면 그 캐릭터가 올린 피드만 보기 -->
+        <div class="characters">
+            <a class="char all" th:classappend="${selectedWriter == null} ? 'active'" th:href="@{/board/list}">
+                <span class="all-circle">ALL</span>전체
+            </a>
+            <a class="char" th:each="c : ${characters}"
+               th:classappend="${c.email == selectedWriter} ? 'active'"
+               th:href="@{/board/list(writer=${c.email})}">
+                <img th:src="@{'/img/character/' + ${c.profileImage}}" th:alt="${c.name}">
+                <span th:text="${c.name}">이름</span>
+            </a>
+        </div>
+
+        <div class="section-title">
+            <h1>피드</h1>
+            <span>게시물 [[${#lists.size(result)}]]개</span>
+        </div>
+
+        <div class="grid" th:if="${!#lists.isEmpty(result)}">
+            <a class="tile" th:each="dto : ${result}" th:href="@{/board/read(bno=${dto.bno})}">
+                <img th:src="@{'/img/feed/' + ${dto.imageName ?: 'noimage.jpg'}}" th:alt="${dto.title}">
+                <div class="overlay">
+                    <img th:src="@{'/img/character/' + ${dto.writerProfile ?: 'default.jpg'}}" th:alt="${dto.writerName}">
+                    <b th:text="${dto.title}">서비스</b>
+                    <span class="badge" th:if="${dto.school != null}" th:text="${dto.school}">학교</span>
+                </div>
+            </a>
+        </div>
+
+        <p class="empty" th:if="${#lists.isEmpty(result)}">아직 올린 피드가 없어요. 오른쪽 위 [+ 새 피드]를 눌러 보세요.</p>
+
+    </th:block>
+
+</th:block>
+</html>
