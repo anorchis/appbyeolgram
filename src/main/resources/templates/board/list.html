@@ -21,6 +21,9 @@
         <div class="section-title">
             <h1>피드</h1>
             <span>게시물 [[${#lists.size(result)}]]개</span>
+            <!-- 캐릭터를 골랐을 때만 : 그 캐릭터에게 DM 보내기 -->
+            <a class="btn btn-navy dm-btn" th:if="${selectedWriter != null and !#strings.isEmpty(selectedWriter)}"
+               th:href="@{/dm(writer=${selectedWriter})}">✉ 메시지 보내기</a>
         </div>
 
         <div class="grid" th:if="${!#lists.isEmpty(result)}">

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:replace="~{/layout/basic :: setContent(~{this::content} )}">
+
+    <th:block th:fragment="content">
+
+        <div class="dm">
+
+            <!-- 왼쪽 : 받은 메시지함 (캐릭터 목록) -->
+            <aside class="dm-inbox">
+                <div class="dm-inbox-title">메시지</div>
+                <a class="dm-person" th:each="c : ${characters}"
+                   th:classappend="${partner != null and c.email == partner.email} ? 'active'"
+                   th:href="@{/dm(writer=${c.email})}">
+                    <img th:src="@{'/img/character/' + ${c.profileImage}}" th:alt="${c.name}">
+                    <span>
+                        <b th:text="${c.name}">이름</b>
+                        <small th:text="${c.intro}">소개</small>
+                    </span>
+                </a>
+            </aside>
+
+            <!-- 오른쪽 : 대화창 -->
+            <section class="dm-room" th:if="${partner != null}">
+
+                <header class="dm-head">
+                    <img th:src="@{'/img/character/' + ${partner.profileImage}}" th:alt="${partner.name}">
+                    <span>
+                        <b th:text="${partner.name}">이름</b>
+                        <small>AI 캐릭터 · Spring AI + Upstage Solar</small>
+                    </span>
+                    <a class="btn" th:href="@{/board/list(writer=${partner.email})}">피드 보기</a>
+                </header>
+
+                <div class="dm-log" id="dmLog">
+                    <div class="dm-profile">
+                        <img th:src="@{'/img/character/' + ${partner.profileImage}}" th:alt="${partner.name}">
+                        <b th:text="${partner.name}">이름</b>
+                        <span th:text="${partner.intro}">소개</span>
+                        <span class="dm-notice">이 캐릭터의 답장은 AI가 만들어요. 피드 내용을 바탕으로 대답하지만 틀릴 수도 있어요.</span>
+                    </div>
+
+                    <!-- 첫 인사 (AI 호출 없이 고정 문구) -->
+                    <div class="msg them">
+                        <img th:src="@{'/img/character/' + ${partner.profileImage}}" alt="">
+                        <p>안녕! 나 [[${partner.name}]]야 👋 내가 올린 서비스 궁금하면 편하게 물어봐!</p>
+                    </div>
+                </div>
+
+                <!-- 추천 질문 : 이 캐릭터가 올린 서비스 이름으로 만듦 -->
+                <div class="dm-chips" id="dmChips">
+                    <button type="button" class="chip" th:each="p : ${posts}"
+                            th:text="${p.title} + '는 어떤 서비스야?'">서비스</button>
+                    <button type="button" class="chip">너는 어떤 사람이야?</button>
+                </div>
+
+                <form class="dm-input" id="dmForm" autocomplete="off">
+                    <input type="text" id="dmText" maxlength="500" placeholder="메시지 입력..." aria-label="메시지 입력">
+                    <button type="submit" id="dmSend">보내기</button>
+                </form>
+            </section>
+
+            <!-- 아직 상대를 안 골랐을 때 -->
+            <section class="dm-room dm-empty" th:if="${partner == null}">
+                <div class="dm-empty-icon">✉</div>
+                <b>내 메시지</b>
+                <p>왼쪽에서 캐릭터를 골라 DM을 보내 보세요.<br>캐릭터가 자기가 올린 창업 서비스를 소개해 줘요.</p>
+            </section>
+        </div>
+
+        <script th:if="${partner != null}" th:inline="javascript">
+            (function () {
+                const writer  = /*[[${partner.email}]]*/ 'woo@appbyeol.com';
+                const avatar  = /*[[@{'/img/character/' + ${partner.profileImage}}]]*/ '';
+                const apiUrl  = /*[[@{/api/dm}]]*/ '/api/dm';
+                const storeKey = 'dm:' + writer;
+
+                const log   = document.getElementById('dmLog');
+                const form  = document.getElementById('dmForm');
+                const input = document.getElementById('dmText');
+                const send  = document.getElementById('dmSend');
+                const chips = document.getElementById('dmChips');
+
+                // 서버는 대화를 저장하지 않음(Stateless) → 브라우저가 대화 기록을 들고 있다가 같이 보냄
+                let history = [];
+                try { history = JSON.parse(sessionStorage.getItem(storeKey)) || []; } catch (e) { history = []; }
+                history.forEach(t => addBubble(t.role, t.content));
+                if (history.length) chips.hidden = true;
+
+                function save() {
+                    try { sessionStorage.setItem(storeKey, JSON.stringify(history.slice(-20))); } catch (e) {}
+                }
+
+                function addBubble(role, text, extraClass) {
+                    const row = document.createElement('div');
+                    row.className = 'msg ' + role + (extraClass ? ' ' + extraClass : '');
+                    if (role === 'them') {
+                        const img = document.createElement('img');
+                        img.src = avatar; img.alt = '';
+                        row.appendChild(img);
+                    }
+                    const p = document.createElement('p');
+                    p.textContent = text;            // innerHTML 아님 → 스크립트 삽입 방지
+                    row.appendChild(p);
+                    log.appendChild(row);
+                    log.scrollTop = log.scrollHeight;
+                    return row;
+                }
+
+                async function talk(text) {
+                    text = text.trim();
+                    if (!text) return;
+
+                    chips.hidden = true;
+                    addBubble('me', text);
+                    input.value = '';
+                    input.disabled = send.disabled = true;
+
+                    const typing = addBubble('them', '···', 'typing');
+
+                    try {
+                        const res = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ writer: writer, message: text, history: history })
+                        });
+                        const data = await res.json();
+                        typing.remove();
+
+                        if (!res.ok) {
+                            addBubble('them', data.error || '답장을 못 받았어요.', 'error');
+                            return;      // 실패한 질문은 기록에 넣지 않음
+                        }
+                        history.push({ role: 'me', content: text });
+                        history.push({ role: 'them', content: data.reply });
+                        save();
+                        addBubble('them', data.reply);
+                    } catch (e) {
+                        typing.remove();
+                        addBubble('them', '서버에 연결하지 못했어요. 잠시 후 다시 보내 주세요.', 'error');
+                    } finally {
+                        input.disabled = send.disabled = false;
+                        input.focus();
+                    }
+                }
+
+                form.addEventListener('submit', e => { e.preventDefault(); talk(input.value); });
+                chips.addEventListener('click', e => {
+                    if (e.target.classList.contains('chip')) talk(e.target.textContent);
+                });
+                input.focus();
+            })();
+        </script>
+
+    </th:block>
+
+</th:block>
+</html>

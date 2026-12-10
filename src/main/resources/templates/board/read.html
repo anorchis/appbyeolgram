@@ -33,6 +33,7 @@
                 </div>
 
                 <div class="actions">
+                    <a class="btn btn-accent" th:href="@{/dm(writer=${dto.writerEmail})}">✉ [[${dto.writerName}]]에게 메시지 보내기</a>
                     <a class="btn btn-navy" th:href="@{/board/modify(bno=${dto.bno})}">수정 / 삭제</a>
                     <a class="btn" th:href="@{/board/list}">목록</a>
                 </div>

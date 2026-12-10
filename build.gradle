@@ -20,11 +20,21 @@ repositories {
 
 ext {
     queryDslVersion = '5.1.0'
+    // Spring AI 2.0.x = Spring Boot 4.0 / 4.1 지원 버전 (수업 소스의 1.1.8은 Boot 3.5용)
+    springAiVersion = '2.0.3'
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
+    }
 }
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    // Spring AI (OpenAI starter) → base-url만 Upstage로 바꿔서 Solar 모델 사용
+    implementation 'org.springframework.ai:spring-ai-starter-model-openai'
     compileOnly 'org.projectlombok:lombok'
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
     annotationProcessor 'org.projectlombok:lombok'

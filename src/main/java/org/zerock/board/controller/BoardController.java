@@ -28,9 +28,9 @@ public class BoardController {
     // 피드 사진은 업로드 대신, 미리 준비한 사진(static/img/feed) 중에서 고르게 함 → AI 생성 기능 없이 동작
     private static final List<String> FEED_IMAGES = List.of(
             "cover-01-gongmot.jpg", "cover-02-mealgo.jpg", "cover-03-zubzub.jpg", "cover-04-um.jpg",
-            "cover-05-dadamda.jpg", "cover-06-deolnaegi.jpg", "cover-07-jobstep.jpg", "cover-08-uniformit.jpg");
+            "cover-05-idnex.jpg", "cover-06-deolnaegi.jpg", "cover-07-jobstep.jpg", "cover-08-uniformit.jpg");
 
-    private static final List<String> SCHOOLS = List.of("영남공고", "유성여고", "부산컴고");
+    private static final List<String> SCHOOLS = List.of("별빛고", "달빛여고", "햇빛컴고");
 
     // 글쓰기/수정 화면에서 공통으로 쓰는 선택지(캐릭터, 사진, 학교)
     private void addChoices(Model model) {
