@@ -1,6 +1,7 @@
 package org.zerock.board.repository;
 
 import com.querydsl.core.BooleanBuilder;
+import jakarta.persistence.EntityManager;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,9 @@ class BoardRepositoryTests {
 
     @Autowired
     private MemberRepository memberRepository;
+
+    @Autowired
+    private EntityManager entityManager;          // 1차 캐시를 비우는 데 사용 (testUpdate)
 
     @Test
     @DisplayName("C : 피드 등록 (save)")
@@ -79,6 +83,7 @@ class BoardRepositoryTests {
 
         board.changeTitle("수정된 제목");
         boardRepository.flush();                 // save() 없이 UPDATE SQL 실행
+        entityManager.clear();                   // 1차 캐시 비우기 → 아래 조회는 진짜 DB에서 다시 읽음
 
         assertThat(boardRepository.findById(bno).orElseThrow().getTitle()).isEqualTo("수정된 제목");
     }
