@@ -199,3 +199,5 @@ a { color: inherit; text-decoration: none; }
     .brand-sub { display: none; }
 }
 .section-title .dm-btn { margin-left: auto; align-self: center; }
+.dm-head .btn-ghost { margin-left: auto; background: #fff; border: 1px solid var(--line); font-weight: 600; }
+.dm-head .btn-ghost + .btn { margin-left: 0; }

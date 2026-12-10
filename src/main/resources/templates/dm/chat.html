@@ -30,6 +30,7 @@
                         <b th:text="${partner.name}">이름</b>
                         <small>AI 캐릭터 · Spring AI + Upstage Solar</small>
                     </span>
+                    <button type="button" class="btn btn-ghost" id="dmClear">대화 지우기</button>
                     <a class="btn" th:href="@{/board/list(writer=${partner.email})}">피드 보기</a>
                 </header>
 
@@ -38,11 +39,12 @@
                         <img th:src="@{'/img/character/' + ${partner.profileImage}}" th:alt="${partner.name}">
                         <b th:text="${partner.name}">이름</b>
                         <span th:text="${partner.intro}">소개</span>
-                        <span class="dm-notice">이 캐릭터의 답장은 AI가 만들어요. 피드 내용을 바탕으로 대답하지만 틀릴 수도 있어요.</span>
+                        <span class="dm-notice">이 캐릭터의 답장은 AI가 만들어요. 피드 내용을 바탕으로 대답하지만 틀릴 수도 있어요.<br>
+                            대화는 이 브라우저 기준으로 최근 20개까지 저장되어, 다시 와도 이어져요.</span>
                     </div>
 
                     <!-- 첫 인사 (AI 호출 없이 고정 문구) -->
-                    <div class="msg them">
+                    <div class="msg them" id="dmHello">
                         <img th:src="@{'/img/character/' + ${partner.profileImage}}" alt="">
                         <p>안녕! 나 [[${partner.name}]]야 👋 내가 올린 서비스 궁금하면 편하게 물어봐!</p>
                     </div>
@@ -74,23 +76,36 @@
                 const writer  = /*[[${partner.email}]]*/ 'woo@appbyeol.com';
                 const avatar  = /*[[@{'/img/character/' + ${partner.profileImage}}]]*/ '';
                 const apiUrl  = /*[[@{/api/dm}]]*/ '/api/dm';
-                const storeKey = 'dm:' + writer;
+                const msgUrl  = apiUrl + '/messages?writer=' + encodeURIComponent(writer);
 
                 const log   = document.getElementById('dmLog');
                 const form  = document.getElementById('dmForm');
                 const input = document.getElementById('dmText');
                 const send  = document.getElementById('dmSend');
                 const chips = document.getElementById('dmChips');
+                const clear = document.getElementById('dmClear');
 
-                // 서버는 대화를 저장하지 않음(Stateless) → 브라우저가 대화 기록을 들고 있다가 같이 보냄
-                let history = [];
-                try { history = JSON.parse(sessionStorage.getItem(storeKey)) || []; } catch (e) { history = []; }
-                history.forEach(t => addBubble(t.role, t.content));
-                if (history.length) chips.hidden = true;
-
-                function save() {
-                    try { sessionStorage.setItem(storeKey, JSON.stringify(history.slice(-20))); } catch (e) {}
+                // 대화는 서버의 ChatMemory(DB)가 기억 → 화면을 열면 지난 대화를 불러옴 (GET)
+                async function loadHistory() {
+                    try {
+                        const res = await fetch(msgUrl);
+                        if (!res.ok) return;
+                        const turns = await res.json();
+                        turns.forEach(t => addBubble(t.role, t.content));
+                        if (turns.length) chips.hidden = true;
+                    } catch (e) { /* 불러오기 실패해도 새 대화는 가능 */ }
                 }
+
+                // 대화 지우기 (DELETE → 204)
+                clear.addEventListener('click', async () => {
+                    if (!confirm('이 캐릭터와의 대화를 모두 지울까요?')) return;
+                    const res = await fetch(msgUrl, { method: 'DELETE' });
+                    if (res.status === 204) {
+                        log.querySelectorAll('.msg:not(#dmHello)').forEach(el => el.remove());
+                        chips.hidden = false;
+                        input.focus();
+                    }
+                });
 
                 function addBubble(role, text, extraClass) {
                     const row = document.createElement('div');
@@ -123,18 +138,15 @@
                         const res = await fetch(apiUrl, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ writer: writer, message: text, history: history })
+                            body: JSON.stringify({ writer: writer, message: text })
                         });
                         const data = await res.json();
                         typing.remove();
 
                         if (!res.ok) {
                             addBubble('them', data.error || '답장을 못 받았어요.', 'error');
-                            return;      // 실패한 질문은 기록에 넣지 않음
+                            return;      // 실패한 질문은 서버에도 저장되지 않음
                         }
-                        history.push({ role: 'me', content: text });
-                        history.push({ role: 'them', content: data.reply });
-                        save();
                         addBubble('them', data.reply);
                     } catch (e) {
                         typing.remove();
@@ -149,6 +161,7 @@
                 chips.addEventListener('click', e => {
                     if (e.target.classList.contains('chip')) talk(e.target.textContent);
                 });
+                loadHistory();
                 input.focus();
             })();
         </script>

@@ -2,16 +2,18 @@ package org.zerock.board.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.zerock.board.dto.DmRequest;
 import org.zerock.board.dto.DmResponse;
+import org.zerock.board.dto.DmTurn;
 import org.zerock.board.entity.Board;
 import org.zerock.board.entity.Member;
 import org.zerock.board.repository.BoardRepository;
@@ -26,15 +28,16 @@ import java.util.Optional;
 @Log4j2
 public class DmServiceImpl implements DmService {
 
-    // 수업 소스(chapter02 ChatService)처럼 ChatModel을 주입받아 사용
+    // ChatClient : 수업 소스의 ChatModel을 감싼 대화용 클라이언트 (AiConfig에서 생성)
+    // ChatMemory : 대화방별 최근 20개 메시지를 DB(tbl_dm_message)에 기억 (JpaChatMemoryRepository)
     // → application.properties의 spring.ai.openai.* 설정으로 Upstage Solar 모델에 연결됨
-    private final ChatModel chatModel;
+    private final ChatClient chatClient;
+    private final ChatMemory chatMemory;
 
     private final MemberRepository memberRepository;
     private final BoardRepository boardRepository;
     private final ServiceKnowledge knowledge;      // 서비스별 기획 자료 (resources/knowledge)
 
-    private static final int MAX_HISTORY = 10;    // 이전 대화는 최근 10개만 보냄
     private static final int MAX_MESSAGE = 500;   // 한 번에 보낼 수 있는 글자 수
 
     @Override
@@ -44,11 +47,24 @@ public class DmServiceImpl implements DmService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public DmResponse reply(DmRequest request) {
+    public List<DmTurn> history(String visitorId, String writerEmail) {
+        String conversationId = JpaChatMemoryRepository.conversationId(visitorId, writerEmail);
+        return chatMemory.get(conversationId).stream()
+                .map(m -> new DmTurn(m.getMessageType() == MessageType.ASSISTANT ? "them" : "me", m.getText()))
+                .toList();
+    }
+
+    @Override
+    public void clear(String visitorId, String writerEmail) {
+        chatMemory.clear(JpaChatMemoryRepository.conversationId(visitorId, writerEmail));
+    }
+
+    @Override
+    public DmResponse reply(String visitorId, DmRequest request) {
 
         Member character = getCharacter(request.getWriter())
                 .orElseThrow(() -> new IllegalArgumentException("없는 캐릭터입니다: " + request.getWriter()));
+        String conversationId = JpaChatMemoryRepository.conversationId(visitorId, character.getEmail());
 
         // DB에서 이 캐릭터가 올린 피드 + 앱 전체 피드를 꺼내 → 기획 자료와 함께 프롬프트에 넣는다
         // (AI가 지어내지 않고, DB와 기획 자료를 근거로 답하게 하기)
@@ -60,31 +76,27 @@ public class DmServiceImpl implements DmService {
         List<Message> messages = new ArrayList<>();
         messages.add(new SystemMessage(buildPersona(character, posts, allPosts)));
 
-        // 이전 대화 (브라우저가 보내 준 것, 최근 것만)
-        List<DmRequest.Turn> history = request.getHistory() == null ? List.of() : request.getHistory();
-        int from = Math.max(0, history.size() - MAX_HISTORY);
-        for (DmRequest.Turn turn : history.subList(from, history.size())) {
-            if (turn.getContent() == null || turn.getContent().isBlank()) continue;
-            if ("them".equals(turn.getRole())) {
-                messages.add(new AssistantMessage(cut(turn.getContent())));
-            } else {
-                messages.add(new UserMessage(cut(turn.getContent())));
-            }
-        }
+        // 이전 대화 = ChatMemory가 DB에서 꺼내 준 최근 20개
+        messages.addAll(chatMemory.get(conversationId));
 
-        messages.add(new UserMessage(cut(request.getMessage())));
+        UserMessage question = new UserMessage(cut(request.getMessage()));
+        messages.add(question);
 
         log.info("DM → " + character.getName() + " : " + request.getMessage());
 
-        String reply = chatModel.call(new Prompt(messages))
-                .getResult().getOutput().getText();
+        // ChatClient로 질문 → Upstage Solar 답장
+        String reply = chatClient.prompt(new Prompt(messages)).call().content();
+        reply = reply == null ? "" : reply.trim();
 
         log.info("DM ← " + character.getName() + " : " + reply);
+
+        // 이번 질문과 답장을 ChatMemory에 기억 → DB에 저장 (최근 20개만 남김)
+        chatMemory.add(conversationId, List.of(question, new AssistantMessage(reply)));
 
         return DmResponse.builder()
                 .writer(character.getEmail())
                 .name(character.getName())
-                .reply(reply == null ? "" : reply.trim())
+                .reply(reply)
                 .build();
     }
 

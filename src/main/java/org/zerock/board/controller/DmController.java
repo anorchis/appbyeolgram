@@ -1,5 +1,7 @@
 package org.zerock.board.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Controller;
@@ -20,8 +22,12 @@ public class DmController {
     private final BoardService boardService;
 
     @GetMapping("/dm")
-    public String dm(@RequestParam(value = "writer", required = false) String writer, Model model) {
+    public String dm(@RequestParam(value = "writer", required = false) String writer, Model model,
+                     HttpServletRequest request, HttpServletResponse response) {
         log.info("dm... writer=" + writer);
+
+        // 이 브라우저의 방문자 ID 쿠키 준비 (대화방 구분용)
+        VisitorCookie.getOrCreate(request, response);
 
         model.addAttribute("characters", boardService.getCharacters());
         dmService.getCharacter(writer).ifPresent(c -> {
